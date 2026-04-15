@@ -20,36 +20,24 @@ const handleApiError = (error) => {
   throw new Error("Unexpected error occurred. Please try again.");
 };
 
-export const loginUser = async (credentials) => {
+/**
+ * Student API Functions
+ */
+
+export const getRecords = async (userId) => {
   try {
-    const response = await api.post("/auth/login", credentials);
+    const response = await api.get("/records", { 
+      params: { userId } 
+    });
     return response.data;
   } catch (error) {
     handleApiError(error);
   }
 };
 
-export const signupUser = async (payload) => {
+export const createRecord = async (data) => {
   try {
-    const response = await api.post("/auth/signup", payload);
-    return response.data;
-  } catch (error) {
-    handleApiError(error);
-  }
-};
-
-export const getRecords = async (params = {}) => {
-  try {
-    const response = await api.get("/records", { params });
-    return response.data;
-  } catch (error) {
-    handleApiError(error);
-  }
-};
-
-export const createRecord = async (payload) => {
-  try {
-    const response = await api.post("/records", payload, {
+    const response = await api.post("/records", data, {
       headers: {
         "Content-Type": "multipart/form-data",
       },
@@ -60,14 +48,20 @@ export const createRecord = async (payload) => {
   }
 };
 
-export const getSPI = async (params = {}) => {
+export const getSPI = async (userId) => {
   try {
-    const response = await api.get("/spi", { params });
+    const response = await api.get("/spi", { 
+      params: { userId } 
+    });
     return response.data;
   } catch (error) {
     handleApiError(error);
   }
 };
+
+/**
+ * Admin API Functions
+ */
 
 export const getAdminRecords = async () => {
   try {
@@ -78,9 +72,9 @@ export const getAdminRecords = async () => {
   }
 };
 
-export const updateRecordStatus = async (id, data) => {
+export const updateRecordStatus = async (id, statusData) => {
   try {
-    const response = await api.patch(`/admin/records/${id}`, data);
+    const response = await api.patch(`/admin/records/${id}`, statusData);
     return response.data;
   } catch (error) {
     handleApiError(error);

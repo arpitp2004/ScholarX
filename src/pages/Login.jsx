@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useUser } from '../context/UserContext';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -7,6 +8,7 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const navigate = useNavigate();
+  const { loginAsStudent, loginAsAdmin } = useUser();
 
   const handleLogin = (e) => {
     e.preventDefault();
@@ -16,8 +18,10 @@ export default function Login() {
     const isAdmin = email === 'admin@test.com' && password === '1234';
 
     if (isStudent) {
+      loginAsStudent();
       navigate('/student/dashboard');
     } else if (isAdmin) {
+      loginAsAdmin();
       navigate('/admin/dashboard');
     } else {
       setError('Invalid user and password');

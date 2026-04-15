@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { useUser } from '../context/UserContext';
 
 const navItems = [
   { path: '/student/dashboard', icon: 'dashboard', label: 'Academic Overview' },
@@ -10,6 +11,7 @@ const navItems = [
 
 export default function Sidebar() {
   const location = useLocation();
+  const { user, logout } = useUser();
 
   return (
     <aside className="h-screen w-72 fixed left-0 top-0 overflow-y-auto bg-slate-100 flex flex-col py-8 px-6 space-y-2 z-40">
@@ -18,6 +20,17 @@ export default function Sidebar() {
           ScholrX Portal
         </Link>
         <p className="text-xs font-semibold text-slate-500 uppercase tracking-widest mt-1">Academic Curator v2.0</p>
+        {user && (
+          <div className="mt-4 flex items-center gap-3 bg-white/50 p-3 rounded-xl border border-slate-200/50">
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-[10px] font-bold text-on-primary">
+              {user.name.split(' ').map(n => n[0]).join('')}
+            </div>
+            <div className="truncate">
+              <p className="text-xs font-bold text-scholrx-navy truncate">{user.name}</p>
+              <p className="text-[10px] text-slate-400 font-medium">{user.role}</p>
+            </div>
+          </div>
+        )}
       </div>
 
       <nav className="flex-1 space-y-1">
@@ -58,7 +71,11 @@ export default function Sidebar() {
           <a className="text-slate-600 px-4 py-2 flex items-center gap-3 text-sm font-semibold hover:bg-slate-200/50 rounded-lg" href="#">
             <span className="material-symbols-outlined">help</span> Support
           </a>
-          <Link to="/login" className="text-error px-4 py-2 flex items-center gap-3 text-sm font-semibold hover:bg-red-50 rounded-lg">
+          <Link 
+            to="/login" 
+            onClick={logout}
+            className="text-error px-4 py-2 flex items-center gap-3 text-sm font-semibold hover:bg-red-50 rounded-lg"
+          >
             <span className="material-symbols-outlined">logout</span> Sign Out
           </Link>
         </div>

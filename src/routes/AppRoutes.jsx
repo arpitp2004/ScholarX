@@ -2,6 +2,8 @@ import { Routes, Route } from 'react-router-dom';
 import PublicLayout from '../layouts/PublicLayout';
 import StudentLayout from '../layouts/student/StudentLayout';
 import AdminLayout from '../layouts/admin/AdminLayout';
+import ProtectedRoute from '../components/ProtectedRoute';
+import HomeRedirect from '../components/HomeRedirect';
 
 import Home from '../pages/Home';
 import Login from '../pages/Login';
@@ -25,32 +27,36 @@ import AdminSettings from '../pages/admin/AdminSettings';
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Public Routes */}
+      {/* Public Routes — redirect to dashboard if already logged in */}
       <Route element={<PublicLayout />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<HomeRedirect><Home /></HomeRedirect>} />
       </Route>
 
-      {/* Standalone (no layout) */}
-      <Route path="/login" element={<Login />} />
+      {/* Login — redirect to dashboard if already logged in */}
+      <Route path="/login" element={<HomeRedirect><Login /></HomeRedirect>} />
 
       {/* Student Dashboard Routes */}
-      <Route path="/student" element={<StudentLayout />}>
-        <Route path="dashboard" element={<Dashboard />} />
-        <Route path="forum" element={<Forum />} />
-        <Route path="spi" element={<SPIAnalytics />} />
-        <Route path="upload" element={<UploadRecord />} />
-        <Route path="settings" element={<Settings />} />
+      <Route element={<ProtectedRoute allowedRole="student" />}>
+        <Route path="/student" element={<StudentLayout />}>
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="forum" element={<Forum />} />
+          <Route path="spi" element={<SPIAnalytics />} />
+          <Route path="upload" element={<UploadRecord />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
       </Route>
 
       {/* Admin Dashboard Routes */}
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route path="dashboard" element={<AdminDashboard />} />
-        <Route path="verification" element={<AdminVerification />} />
-        <Route path="records" element={<AdminRecords />} />
-        <Route path="users" element={<AdminUsers />} />
-        <Route path="analytics" element={<AdminAnalytics />} />
-        <Route path="discussion" element={<AdminDiscussion />} />
-        <Route path="settings" element={<AdminSettings />} />
+      <Route element={<ProtectedRoute allowedRole="admin" />}>
+        <Route path="/admin" element={<AdminLayout />}>
+          <Route path="dashboard" element={<AdminDashboard />} />
+          <Route path="verification" element={<AdminVerification />} />
+          <Route path="records" element={<AdminRecords />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="analytics" element={<AdminAnalytics />} />
+          <Route path="discussion" element={<AdminDiscussion />} />
+          <Route path="settings" element={<AdminSettings />} />
+        </Route>
       </Route>
     </Routes>
   );

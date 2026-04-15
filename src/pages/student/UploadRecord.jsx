@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRecord, getRecords } from '../../services/api';
+import { useUser } from '../../context/UserContext';
 
 export default function UploadRecord() {
+  const { user } = useUser();
   const [recordType, setRecordType] = useState('Academics');
   const [isDeployed, setIsDeployed] = useState(true);
   const [isPublished, setIsPublished] = useState(true);
@@ -12,7 +14,33 @@ export default function UploadRecord() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitMessage, setSubmitMessage] = useState({ type: '', text: '' });
   const fileInputRef = useRef(null);
-  const studentUserId = 'u1';
+
+  // === Type-specific form fields ===
+  // Academics
+  const [cgpa, setCgpa] = useState('');
+  const [semester, setSemester] = useState('Semester 1');
+  // DSA
+  const [easy, setEasy] = useState('');
+  const [medium, setMedium] = useState('');
+  const [hard, setHard] = useState('');
+  const [profileLink, setProfileLink] = useState('');
+  // Projects
+  const [projectTitle, setProjectTitle] = useState('');
+  const [complexity, setComplexity] = useState('Basic');
+  const [repoUrl, setRepoUrl] = useState('');
+  const [projectDescription, setProjectDescription] = useState('');
+  // Certifications
+  const [platform, setPlatform] = useState('');
+  const [certLevel, setCertLevel] = useState('');
+  // Hackathons
+  const [hackathonName, setHackathonName] = useState('');
+  const [hackRole, setHackRole] = useState('');
+  const [achievement, setAchievement] = useState('');
+  const [hackSummary, setHackSummary] = useState('');
+  // Research
+  const [researchType, setResearchType] = useState('');
+  const [journal, setJournal] = useState('');
+  const [doi, setDoi] = useState('');
 
   const mapRecordType = (value) => {
     const typeMap = {
@@ -28,10 +56,11 @@ export default function UploadRecord() {
   };
 
   const fetchRecords = async () => {
+    if (!user?.id) return;
     setIsLoadingRecords(true);
 
     try {
-      const response = await getRecords({ userId: studentUserId });
+      const response = await getRecords(user.id);
       setRecords(response?.data || []);
     } catch (error) {
       setRecords([]);
@@ -42,7 +71,7 @@ export default function UploadRecord() {
 
   useEffect(() => {
     fetchRecords();
-  }, []);
+  }, [user?.id]);
 
   const handleBrowseClick = () => {
     fileInputRef.current?.click();
@@ -77,12 +106,40 @@ export default function UploadRecord() {
     try {
       const payload = new FormData();
       const mappedType = mapRecordType(recordType);
-      const metadata = {
-        recordType: mappedType,
-        submittedAt: new Date().toISOString(),
-      };
 
-      payload.append('userId', studentUserId);
+      // Build type-specific metadata from controlled fields
+      let metadata = { submittedAt: new Date().toISOString() };
+
+      if (mappedType === 'academics') {
+        metadata.cgpa = Number(cgpa) || 0;
+        metadata.semester = semester;
+      } else if (mappedType === 'dsa') {
+        metadata.easy = Number(easy) || 0;
+        metadata.medium = Number(medium) || 0;
+        metadata.hard = Number(hard) || 0;
+        metadata.profileLink = profileLink;
+      } else if (mappedType === 'projects') {
+        metadata.projectTitle = projectTitle;
+        metadata.complexity = complexity.toLowerCase();
+        metadata.deployed = isDeployed;
+        metadata.repoUrl = repoUrl;
+        metadata.description = projectDescription;
+      } else if (mappedType === 'certifications') {
+        metadata.platform = platform;
+        metadata.level = certLevel;
+      } else if (mappedType === 'hackathons') {
+        metadata.hackathonName = hackathonName;
+        metadata.role = hackRole;
+        metadata.achievement = achievement;
+        metadata.summary = hackSummary;
+      } else if (mappedType === 'research') {
+        metadata.researchType = researchType;
+        metadata.published = isPublished;
+        metadata.journal = journal;
+        metadata.doi = doi;
+      }
+
+      payload.append('userId', user.id);
       payload.append('type', mappedType);
       payload.append('title', recordTitle.trim());
       payload.append('data', JSON.stringify(metadata));
@@ -93,12 +150,22 @@ export default function UploadRecord() {
 
       await createRecord(payload);
       setSubmitMessage({ type: 'success', text: 'Record submitted successfully.' });
+
+      // Reset common fields
       setRecordType('Academics');
       setRecordTitle('');
       setFile(null);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
+      // Reset type-specific fields
+      setCgpa(''); setSemester('Semester 1');
+      setEasy(''); setMedium(''); setHard(''); setProfileLink('');
+      setProjectTitle(''); setComplexity('Basic'); setRepoUrl(''); setProjectDescription('');
+      setPlatform(''); setCertLevel('');
+      setHackathonName(''); setHackRole(''); setAchievement(''); setHackSummary('');
+      setResearchType(''); setIsPublished(true); setJournal(''); setDoi('');
+
       await fetchRecords();
     } catch (error) {
       setSubmitMessage({
@@ -180,12 +247,12 @@ export default function UploadRecord() {
                   <div className="grid grid-cols-2 gap-8">
                     <div className="col-span-2 md:col-span-1">
                       <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-3">Target CGPA</label>
-                      <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:ring-0 focus:border-primary px-4 py-3 font-medium" placeholder="0.00" step="0.01" type="number" />
+                      <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:ring-0 focus:border-primary px-4 py-3 font-medium" placeholder="0.00" step="0.01" type="number" value={cgpa} onChange={(e) => setCgpa(e.target.value)} />
                     </div>
                     <div className="col-span-2 md:col-span-1">
                       <label className="block text-xs font-bold uppercase tracking-widest text-on-surface-variant mb-3">Semester</label>
                       <div className="relative">
-                        <select className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:ring-0 focus:border-primary px-4 py-3 appearance-none font-medium">
+                        <select className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:ring-0 focus:border-primary px-4 py-3 appearance-none font-medium" value={semester} onChange={(e) => setSemester(e.target.value)}>
                           {[...Array(8)].map((_, i) => (
                             <option key={i + 1}>Semester {i + 1}</option>
                           ))}
@@ -245,7 +312,7 @@ export default function UploadRecord() {
                       <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-widest">Public Profile Identity</label>
                       <div className="relative group">
                         <span className="absolute left-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline-variant">link</span>
-                        <input className="w-full pl-12 pr-4 py-4 bg-surface-container-low border-b-2 border-outline-variant focus:border-primary focus:ring-0 transition-all rounded-t-lg outline-none font-medium placeholder:text-outline-variant" placeholder="https://leetcode.com/username" type="url"/>
+                        <input className="w-full pl-12 pr-4 py-4 bg-surface-container-low border-b-2 border-outline-variant focus:border-primary focus:ring-0 transition-all rounded-t-lg outline-none font-medium placeholder:text-outline-variant" placeholder="https://leetcode.com/username" type="url" value={profileLink} onChange={(e) => setProfileLink(e.target.value)} />
                       </div>
                     </div>
 
@@ -256,7 +323,7 @@ export default function UploadRecord() {
                           <span className="text-sm font-bold text-on-tertiary-container uppercase tracking-tighter">Easy</span>
                           <span className="material-symbols-outlined text-tertiary">stat_1</span>
                         </div>
-                        <input className="w-full bg-transparent border-none text-3xl font-bold text-on-surface focus:ring-0 p-0 placeholder:text-outline-variant/30" placeholder="0" type="number"/>
+                        <input className="w-full bg-transparent border-none text-3xl font-bold text-on-surface focus:ring-0 p-0 placeholder:text-outline-variant/30" placeholder="0" type="number" value={easy} onChange={(e) => setEasy(e.target.value)} />
                         <p className="text-[10px] text-on-surface-variant font-medium">Verified count</p>
                       </div>
                       <div className="bg-secondary-container/30 p-6 rounded-xl space-y-3">
@@ -264,7 +331,7 @@ export default function UploadRecord() {
                           <span className="text-sm font-bold text-on-secondary-container uppercase tracking-tighter">Medium</span>
                           <span className="material-symbols-outlined text-secondary">stat_2</span>
                         </div>
-                        <input className="w-full bg-transparent border-none text-3xl font-bold text-on-surface focus:ring-0 p-0 placeholder:text-outline-variant/30" placeholder="0" type="number"/>
+                        <input className="w-full bg-transparent border-none text-3xl font-bold text-on-surface focus:ring-0 p-0 placeholder:text-outline-variant/30" placeholder="0" type="number" value={medium} onChange={(e) => setMedium(e.target.value)} />
                         <p className="text-[10px] text-on-surface-variant font-medium">Core competency</p>
                       </div>
                       <div className="bg-primary-container/30 p-6 rounded-xl space-y-3">
@@ -272,7 +339,7 @@ export default function UploadRecord() {
                           <span className="text-sm font-bold text-on-primary-container uppercase tracking-tighter">Hard</span>
                           <span className="material-symbols-outlined text-primary">stat_3</span>
                         </div>
-                        <input className="w-full bg-transparent border-none text-3xl font-bold text-on-surface focus:ring-0 p-0 placeholder:text-outline-variant/30" placeholder="0" type="number"/>
+                        <input className="w-full bg-transparent border-none text-3xl font-bold text-on-surface focus:ring-0 p-0 placeholder:text-outline-variant/30" placeholder="0" type="number" value={hard} onChange={(e) => setHard(e.target.value)} />
                         <p className="text-[10px] text-on-surface-variant font-medium">Advanced solving</p>
                       </div>
                     </div>
@@ -329,7 +396,7 @@ export default function UploadRecord() {
                     <div className="flex flex-col gap-2">
                       <label className="text-xs font-bold text-on-surface-variant uppercase tracking-widest ml-1">Platform</label>
                       <div className="relative">
-                        <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:ring-0 focus:border-primary px-4 py-4 text-on-surface placeholder:text-outline-variant transition-all rounded-t-lg font-medium" placeholder="e.g. Coursera, AWS, Google" type="text"/>
+                        <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:ring-0 focus:border-primary px-4 py-4 text-on-surface placeholder:text-outline-variant transition-all rounded-t-lg font-medium" placeholder="e.g. Coursera, AWS, Google" type="text" value={platform} onChange={(e) => setPlatform(e.target.value)} />
                         <span className="absolute right-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline-variant">language</span>
                       </div>
                       <p className="text-[11px] text-on-surface-variant/70 mt-1 ml-1 italic">The institution that issued the credential.</p>
@@ -339,12 +406,12 @@ export default function UploadRecord() {
                     <div className="flex flex-col gap-2">
                       <label className="text-xs font-bold text-on-surface-variant uppercase tracking-widest ml-1">Level</label>
                       <div className="relative">
-                        <select className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:ring-0 focus:border-primary px-4 py-4 text-on-surface appearance-none transition-all rounded-t-lg font-medium">
-                          <option disabled="" selected="" value="">Select proficiency level</option>
-                          <option>Foundational</option>
-                          <option>Intermediate / Professional</option>
-                          <option>Advanced / Expert</option>
-                          <option>Specialization Track</option>
+                        <select className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:ring-0 focus:border-primary px-4 py-4 text-on-surface appearance-none transition-all rounded-t-lg font-medium" value={certLevel} onChange={(e) => setCertLevel(e.target.value)}>
+                          <option disabled value="">Select proficiency level</option>
+                          <option value="Foundational">Foundational</option>
+                          <option value="Intermediate / Professional">Intermediate / Professional</option>
+                          <option value="Advanced / Expert">Advanced / Expert</option>
+                          <option value="Specialization Track">Specialization Track</option>
                         </select>
                         <span className="absolute right-4 top-1/2 -translate-y-1/2 material-symbols-outlined text-outline-variant pointer-events-none">expand_more</span>
                       </div>
@@ -420,14 +487,14 @@ export default function UploadRecord() {
                         {/* Title Input */}
                         <div className="group">
                           <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-widest mb-3">Project Title</label>
-                          <input className="w-full bg-surface-container-highest/50 border-0 border-b-2 border-outline-variant/30 focus:border-primary focus:ring-0 transition-all px-4 py-4 text-xl font-bold text-on-surface placeholder:text-outline-variant/40 rounded-t-lg" placeholder="e.g., Quantum Computing Simulator" type="text"/>
+                          <input className="w-full bg-surface-container-highest/50 border-0 border-b-2 border-outline-variant/30 focus:border-primary focus:ring-0 transition-all px-4 py-4 text-xl font-bold text-on-surface placeholder:text-outline-variant/40 rounded-t-lg" placeholder="e.g., Quantum Computing Simulator" type="text" value={projectTitle} onChange={(e) => setProjectTitle(e.target.value)} />
                         </div>
                         {/* Details Grid */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                           <div className="group">
                             <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-widest mb-3">Complexity Tier</label>
                             <div className="relative">
-                              <select className="w-full appearance-none bg-surface-container-highest/50 border-0 border-b-2 border-outline-variant/30 focus:border-primary focus:ring-0 px-4 py-4 font-medium text-on-surface rounded-t-lg">
+                              <select className="w-full appearance-none bg-surface-container-highest/50 border-0 border-b-2 border-outline-variant/30 focus:border-primary focus:ring-0 px-4 py-4 font-medium text-on-surface rounded-t-lg" value={complexity} onChange={(e) => setComplexity(e.target.value)}>
                                 <option>Basic</option>
                                 <option>Medium</option>
                                 <option>Advanced</option>
@@ -472,7 +539,7 @@ export default function UploadRecord() {
                           <label className="block text-xs font-bold text-on-surface-variant uppercase tracking-widest mb-3">Repository / Live URL</label>
                           <div className="flex items-center gap-3 bg-surface-container-low border-0 border-b-2 border-outline-variant/30 focus-within:border-primary transition-all px-4 rounded-t-lg">
                             <span className="material-symbols-outlined text-outline-variant">link</span>
-                            <input className="w-full bg-transparent border-none focus:ring-0 py-4 font-medium text-on-surface placeholder:text-outline-variant/40" placeholder="https://github.com/scholrx/project" type="url"/>
+                            <input className="w-full bg-transparent border-none focus:ring-0 py-4 font-medium text-on-surface placeholder:text-outline-variant/40" placeholder="https://github.com/scholrx/project" type="url" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} />
                           </div>
                         </div>
                         {/* Description */}
@@ -481,7 +548,9 @@ export default function UploadRecord() {
                           <textarea 
                             className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant/30 focus:border-primary focus:ring-0 px-4 py-4 font-medium text-on-surface placeholder:text-outline-variant/40 rounded-t-lg leading-relaxed outline-none" 
                             placeholder="Detail the technical architecture, problem statement, and outcomes..." 
-                            rows="4" 
+                            rows="4"
+                            value={projectDescription}
+                            onChange={(e) => setProjectDescription(e.target.value)}
                           />
                         </div>
                       </div>
@@ -502,7 +571,7 @@ export default function UploadRecord() {
                       <div className="space-y-3 group">
                         <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant group-focus-within:text-primary transition-colors">Hackathon Name</label>
                         <div className="border-0 border-b-2 border-outline-variant/30 focus-within:border-primary transition-all">
-                          <input className="w-full bg-transparent border-none px-0 py-3 focus:ring-0 text-lg font-medium placeholder:text-outline-variant/40" placeholder="e.g. Global AI Innovate 2024" type="text"/>
+                          <input className="w-full bg-transparent border-none px-0 py-3 focus:ring-0 text-lg font-medium placeholder:text-outline-variant/40" placeholder="e.g. Global AI Innovate 2024" type="text" value={hackathonName} onChange={(e) => setHackathonName(e.target.value)} />
                         </div>
                       </div>
 
@@ -510,13 +579,13 @@ export default function UploadRecord() {
                       <div className="space-y-3 group">
                         <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant group-focus-within:text-primary transition-colors">Your Role</label>
                         <div className="border-0 border-b-2 border-outline-variant/30 focus-within:border-primary transition-all relative font-medium">
-                          <select className="w-full bg-transparent border-none px-0 py-3 focus:ring-0 text-lg font-medium appearance-none cursor-pointer">
-                            <option disabled="" selected="" value="">Select participation role</option>
-                            <option>Lead Developer</option>
-                            <option>UI/UX Designer</option>
-                            <option>Product Manager</option>
-                            <option>Data Scientist</option>
-                            <option>Back-end Engineer</option>
+                          <select className="w-full bg-transparent border-none px-0 py-3 focus:ring-0 text-lg font-medium appearance-none cursor-pointer" value={hackRole} onChange={(e) => setHackRole(e.target.value)}>
+                            <option disabled value="">Select participation role</option>
+                            <option value="Lead Developer">Lead Developer</option>
+                            <option value="UI/UX Designer">UI/UX Designer</option>
+                            <option value="Product Manager">Product Manager</option>
+                            <option value="Data Scientist">Data Scientist</option>
+                            <option value="Back-end Engineer">Back-end Engineer</option>
                           </select>
                           <span className="material-symbols-outlined absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none text-outline">expand_more</span>
                         </div>
@@ -526,7 +595,7 @@ export default function UploadRecord() {
                       <div className="md:col-span-2 space-y-3 group">
                         <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant group-focus-within:text-primary transition-colors">Achievement / Rank</label>
                         <div className="border-0 border-b-2 border-outline-variant/30 focus-within:border-primary transition-all">
-                          <input className="w-full bg-transparent border-none px-0 py-3 focus:ring-0 text-lg font-medium placeholder:text-outline-variant/40" placeholder="e.g. First Place Winner - Best Use of Cloud API" type="text"/>
+                          <input className="w-full bg-transparent border-none px-0 py-3 focus:ring-0 text-lg font-medium placeholder:text-outline-variant/40" placeholder="e.g. First Place Winner - Best Use of Cloud API" type="text" value={achievement} onChange={(e) => setAchievement(e.target.value)} />
                         </div>
                       </div>
 
@@ -534,7 +603,7 @@ export default function UploadRecord() {
                       <div className="md:col-span-2 space-y-3 group">
                         <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant group-focus-within:text-primary transition-colors">Brief Project Summary</label>
                         <div className="border-0 border-b-2 border-outline-variant/30 focus-within:border-primary transition-all">
-                          <textarea className="w-full bg-transparent border-none px-0 py-3 focus:ring-0 text-lg font-medium placeholder:text-outline-variant/40 resize-none" placeholder="Describe the problem you solved and the tech stack used..." rows="3"></textarea>
+                          <textarea className="w-full bg-transparent border-none px-0 py-3 focus:ring-0 text-lg font-medium placeholder:text-outline-variant/40 resize-none" placeholder="Describe the problem you solved and the tech stack used..." rows="3" value={hackSummary} onChange={(e) => setHackSummary(e.target.value)}></textarea>
                         </div>
                       </div>
                     </div>
@@ -596,7 +665,7 @@ export default function UploadRecord() {
                       {/* Research Type */}
                       <div className="space-y-3 group">
                         <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant group-focus-within:text-primary transition-colors ml-1">Research Type</label>
-                        <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:border-primary focus:ring-0 px-4 py-4 rounded-t-lg transition-all text-on-surface font-medium placeholder:text-outline-variant/40" placeholder="e.g. Empirical Study, Literature Review" type="text"/>
+                        <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:border-primary focus:ring-0 px-4 py-4 rounded-t-lg transition-all text-on-surface font-medium placeholder:text-outline-variant/40" placeholder="e.g. Empirical Study, Literature Review" type="text" value={researchType} onChange={(e) => setResearchType(e.target.value)} />
                       </div>
                       {/* Published Toggle */}
                       <div className="space-y-3 bg-white/50 p-4 rounded-xl border border-outline-variant/10">
@@ -621,14 +690,14 @@ export default function UploadRecord() {
                       {/* Journal Name */}
                       <div className="md:col-span-2 space-y-3">
                         <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1">Journal / Conference Name</label>
-                        <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:border-primary focus:ring-0 px-4 py-4 rounded-t-lg transition-all text-on-surface font-medium placeholder:text-outline-variant/40" placeholder="International Journal of Computing and Informatics" type="text"/>
+                        <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:border-primary focus:ring-0 px-4 py-4 rounded-t-lg transition-all text-on-surface font-medium placeholder:text-outline-variant/40" placeholder="International Journal of Computing and Informatics" type="text" value={journal} onChange={(e) => setJournal(e.target.value)} />
                       </div>
                       {/* DOI Link */}
                       <div className="md:col-span-2 space-y-3">
                         <label className="text-xs font-bold uppercase tracking-widest text-on-surface-variant ml-1">DOI Link / URL</label>
                         <div className="relative">
                           <span className="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline-variant/60">link</span>
-                          <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:border-primary focus:ring-0 pl-12 pr-4 py-4 rounded-t-lg transition-all text-on-surface font-medium placeholder:text-outline-variant/40" placeholder="https://doi.org/10.1016/j.scholrx.2024.01" type="url"/>
+                          <input className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:border-primary focus:ring-0 pl-12 pr-4 py-4 rounded-t-lg transition-all text-on-surface font-medium placeholder:text-outline-variant/40" placeholder="https://doi.org/10.1016/j.scholrx.2024.01" type="url" value={doi} onChange={(e) => setDoi(e.target.value)} />
                         </div>
                       </div>
                       {/* File Upload Zone */}

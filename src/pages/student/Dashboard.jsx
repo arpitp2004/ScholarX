@@ -1,25 +1,27 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from "react";
 import { getRecords, getSPI } from "../../services/api";
+import { useUser } from '../../context/UserContext';
 
 export default function Dashboard() {
+  const { user } = useUser();
   const [records, setRecords] = useState([]);
   const [spi, setSpi] = useState(0);
-  const [breakdown, setBreakdown] = useState({ A: 0, D: 0, P: 0, C: 0, H: 0, R: 0 });
+  const [breakdown, setBreakdown] = useState({ academics: 0, dsa: 0, projects: 0, certifications: 0, hackathons: 0, research: 0 });
   const [isLoading, setIsLoading] = useState(true);
-  const studentUserId = "u1";
 
   useEffect(() => {
+    if (!user?.id) return;
     const loadData = async () => {
       setIsLoading(true);
       try {
         const [recordsRes, spiRes] = await Promise.all([
-          getRecords({ userId: studentUserId }),
-          getSPI({ userId: studentUserId }),
+          getRecords(user.id),
+          getSPI(user.id),
         ]);
         setRecords(recordsRes?.data || []);
         setSpi(Number(spiRes?.data?.spi || 0));
-        setBreakdown(spiRes?.data?.breakdown || { A: 0, D: 0, P: 0, C: 0, H: 0, R: 0 });
+        setBreakdown(spiRes?.data?.breakdown || { academics: 0, dsa: 0, projects: 0, certifications: 0, hackathons: 0, research: 0 });
       } catch (error) {
         setRecords([]);
         setSpi(0);
@@ -29,7 +31,7 @@ export default function Dashboard() {
     };
 
     loadData();
-  }, []);
+  }, [user?.id]);
 
   const verifiedRecords = useMemo(
     () => records.filter((record) => record.status === "verified"),

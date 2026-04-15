@@ -1,6 +1,8 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
+import { useUser } from '../../context/UserContext';
 
 export default function AdminSidebar() {
+  const { user, logout } = useUser();
   const navItems = [
     { name: 'Dashboard', icon: 'dashboard', path: '/admin/dashboard' },
     { name: 'Verification', icon: 'verified_user', path: '/admin/verification' },
@@ -22,6 +24,31 @@ export default function AdminSidebar() {
           <div className="text-[10px] uppercase tracking-widest text-on-surface-variant opacity-70">Academic Curator</div>
         </div>
       </div>
+
+      {user && (
+        <div className="px-4 mb-8">
+          <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-xs font-bold text-on-secondary-container">
+                {user.name.split(' ').map(n => n[0]).join('')}
+              </div>
+              <div className="truncate">
+                <p className="font-bold text-[#1A365D] dark:text-blue-100 truncate">{user.name}</p>
+                <p className="text-[10px] text-on-surface-variant uppercase tracking-widest font-bold opacity-60">{user.role}</p>
+              </div>
+            </div>
+            <Link 
+              to="/login"
+              onClick={logout}
+              className="flex items-center justify-center gap-2 w-full py-2 rounded-xl text-error bg-red-50 dark:bg-red-900/10 hover:bg-red-100 transition-colors font-bold text-xs"
+            >
+              <span className="material-symbols-outlined text-sm">logout</span>
+              Sign Out
+            </Link>
+          </div>
+        </div>
+      )}
+
       <nav className="flex-1 space-y-1">
         {navItems.map((item) => (
           <NavLink
