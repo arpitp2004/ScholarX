@@ -1,6 +1,69 @@
 import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from "react";
+import { getRecords, getSPI } from "../../services/api";
 
 export default function Dashboard() {
+  const [records, setRecords] = useState([]);
+  const [spi, setSpi] = useState(0);
+  const [breakdown, setBreakdown] = useState({ A: 0, D: 0, P: 0, C: 0, H: 0, R: 0 });
+  const [isLoading, setIsLoading] = useState(true);
+  const studentUserId = "u1";
+
+  useEffect(() => {
+    const loadData = async () => {
+      setIsLoading(true);
+      try {
+        const [recordsRes, spiRes] = await Promise.all([
+          getRecords({ userId: studentUserId }),
+          getSPI({ userId: studentUserId }),
+        ]);
+        setRecords(recordsRes?.data || []);
+        setSpi(Number(spiRes?.data?.spi || 0));
+        setBreakdown(spiRes?.data?.breakdown || { A: 0, D: 0, P: 0, C: 0, H: 0, R: 0 });
+      } catch (error) {
+        setRecords([]);
+        setSpi(0);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadData();
+  }, []);
+
+  const verifiedRecords = useMemo(
+    () => records.filter((record) => record.status === "verified"),
+    [records],
+  );
+
+  const typeCounts = useMemo(
+    () =>
+      records.reduce((acc, record) => {
+        acc[record.type] = (acc[record.type] || 0) + 1;
+        return acc;
+      }, {}),
+    [records],
+  );
+
+  const trajectory = useMemo(() => {
+    const sorted = [...verifiedRecords].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+    );
+    const size = Math.min(sorted.length, 5);
+    if (size === 0) {
+      return [];
+    }
+
+    return sorted.slice(-size).map((record, index) => {
+      const ratio = ((index + 1) / size) * 100;
+      return {
+        sem: `PT ${index + 1}`,
+        score: (ratio / 10).toFixed(2),
+        height: `${Math.max(20, ratio)}%`,
+      };
+    });
+  }, [verifiedRecords]);
+
   return (
     <section className="p-12 space-y-10">
       {/* Hero Indexing Section */}
@@ -10,6 +73,11 @@ export default function Dashboard() {
       </div>
 
       {/* Primary Metrics Row */}
+      {isLoading ? (
+        <div className="bg-surface-container-lowest p-8 rounded-xl text-center text-on-surface-variant font-medium">
+          Loading dashboard data...
+        </div>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="bg-surface-container-lowest p-8 rounded-xl relative overflow-hidden group border-b-2 border-primary">
           <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
@@ -17,11 +85,11 @@ export default function Dashboard() {
           </div>
           <p className="text-sm font-bold text-on-surface-variant uppercase tracking-widest mb-1">SPI Score</p>
           <div className="flex items-baseline gap-2">
-            <h3 className="text-4xl font-extrabold text-primary">8.92</h3>
+            <h3 className="text-4xl font-extrabold text-primary">{spi.toFixed(2)}</h3>
             <span className="text-sm font-bold text-primary/60">/ 10.0</span>
           </div>
           <div className="mt-4 w-full h-1 bg-surface-container-high rounded-full overflow-hidden">
-            <div className="h-full bg-primary w-[89.2%] rounded-full" />
+            <div className="h-full bg-primary rounded-full" style={{ width: `${Math.min(100, spi * 10)}%` }} />
           </div>
         </div>
 
@@ -37,7 +105,7 @@ export default function Dashboard() {
         <div className="bg-surface-container-low p-8 rounded-xl relative overflow-hidden group">
           <p className="text-sm font-bold text-on-secondary-container uppercase tracking-widest mb-1">Total Records</p>
           <div className="flex items-baseline gap-2">
-            <h3 className="text-4xl font-bold text-on-background">142</h3>
+            <h3 className="text-4xl font-bold text-on-background">{records.length}</h3>
             <span className="text-sm font-bold text-on-surface-variant">Validated</span>
           </div>
           <div className="flex -space-x-2 mt-4">
@@ -47,6 +115,7 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Detailed Performance Grid (Bento Style) */}
       <div className="grid grid-cols-1 md:grid-cols-6 lg:grid-cols-12 gap-6 auto-rows-[180px]">
@@ -56,11 +125,13 @@ export default function Dashboard() {
             <div className="w-12 h-12 bg-primary-container rounded-lg flex items-center justify-center text-primary">
               <span className="material-symbols-outlined" style={{ fontVariationSettings: "'FILL' 1" }}>school</span>
             </div>
-            <span className="text-xs font-bold text-primary bg-primary-fixed px-2 py-1 rounded-full">Top 5%</span>
+            <span className="text-xs font-bold text-primary bg-primary-fixed px-2 py-1 rounded-full">
+              {Math.round((Number(breakdown.A || 0) * 100))}%
+            </span>
           </div>
           <div>
             <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Academics</p>
-            <h4 className="text-xl font-bold">A+ Average</h4>
+            <h4 className="text-xl font-bold">{(Number(breakdown.A || 0) * 100).toFixed(2)} Score</h4>
           </div>
         </div>
 
@@ -73,7 +144,7 @@ export default function Dashboard() {
           </div>
           <div>
             <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">DSA &amp; Algorithms</p>
-            <h4 className="text-xl font-bold">450+ Problems</h4>
+            <h4 className="text-xl font-bold">{(Number(breakdown.D || 0) * 100).toFixed(2)} Score</h4>
           </div>
         </div>
 
@@ -86,7 +157,7 @@ export default function Dashboard() {
           </div>
           <div>
             <p className="text-xs font-bold text-white/70 uppercase tracking-wider">Active Projects</p>
-            <h4 className="text-xl font-bold">12 Repositories</h4>
+            <h4 className="text-xl font-bold">{typeCounts.projects || 0} Records</h4>
           </div>
         </div>
 
@@ -99,7 +170,7 @@ export default function Dashboard() {
           </div>
           <div>
             <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Certifications</p>
-            <h4 className="text-xl font-bold">08 Global</h4>
+            <h4 className="text-xl font-bold">{typeCounts.certifications || 0} Records</h4>
           </div>
         </div>
 
@@ -112,7 +183,7 @@ export default function Dashboard() {
           </div>
           <div>
             <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Hackathons</p>
-            <h4 className="text-xl font-bold">03 Wins</h4>
+            <h4 className="text-xl font-bold">{typeCounts.hackathons || 0} Records</h4>
           </div>
         </div>
 
@@ -129,7 +200,7 @@ export default function Dashboard() {
           </div>
           <div>
             <p className="text-xs font-bold text-on-surface-variant uppercase tracking-wider">Research Papers</p>
-            <h4 className="text-xl font-bold">02 Published (IEEE)</h4>
+            <h4 className="text-xl font-bold">{typeCounts.research || 0} Records</h4>
           </div>
         </div>
       </div>
@@ -146,14 +217,8 @@ export default function Dashboard() {
           </Link>
         </div>
         <div className="h-64 flex items-end gap-4 w-full">
-          {[
-            { sem: 'SEM 1', score: '7.8', height: '70%' },
-            { sem: 'SEM 2', score: '8.1', height: '75%' },
-            { sem: 'SEM 3', score: '8.4', height: '82%' },
-            { sem: 'SEM 4', score: '8.6', height: '85%' },
-            { sem: 'SEM 5', score: '8.92', height: '89.2%' },
-          ].map((item, i) => {
-            const isLast = i === 4;
+          {trajectory.map((item, i) => {
+            const isLast = i === trajectory.length - 1;
             return (
               <div key={item.sem} className="flex-1 rounded-t-lg relative group" style={{ height: item.height }}>
                 <div className={`absolute inset-x-0 bottom-0 rounded-t-lg transition-colors h-full ${

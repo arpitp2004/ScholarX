@@ -1,11 +1,48 @@
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createRecord, getRecords } from '../../services/api';
 
 export default function UploadRecord() {
   const [recordType, setRecordType] = useState('Academics');
   const [isDeployed, setIsDeployed] = useState(true);
   const [isPublished, setIsPublished] = useState(true);
   const [file, setFile] = useState(null);
+  const [recordTitle, setRecordTitle] = useState('');
+  const [records, setRecords] = useState([]);
+  const [isLoadingRecords, setIsLoadingRecords] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState({ type: '', text: '' });
   const fileInputRef = useRef(null);
+  const studentUserId = 'u1';
+
+  const mapRecordType = (value) => {
+    const typeMap = {
+      Academics: 'academics',
+      'DSA (Competitive Programming)': 'dsa',
+      'Project Work': 'projects',
+      Certification: 'certifications',
+      Hackathon: 'hackathons',
+      'Research Paper': 'research',
+    };
+
+    return typeMap[value] || value.toLowerCase();
+  };
+
+  const fetchRecords = async () => {
+    setIsLoadingRecords(true);
+
+    try {
+      const response = await getRecords({ userId: studentUserId });
+      setRecords(response?.data || []);
+    } catch (error) {
+      setRecords([]);
+    } finally {
+      setIsLoadingRecords(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchRecords();
+  }, []);
 
   const handleBrowseClick = () => {
     fileInputRef.current?.click();
@@ -23,6 +60,53 @@ export default function UploadRecord() {
     setFile(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    if (!recordTitle.trim()) {
+      setSubmitMessage({ type: 'error', text: 'Record name is required.' });
+      return;
+    }
+
+    setIsSubmitting(true);
+    setSubmitMessage({ type: '', text: '' });
+
+    try {
+      const payload = new FormData();
+      const mappedType = mapRecordType(recordType);
+      const metadata = {
+        recordType: mappedType,
+        submittedAt: new Date().toISOString(),
+      };
+
+      payload.append('userId', studentUserId);
+      payload.append('type', mappedType);
+      payload.append('title', recordTitle.trim());
+      payload.append('data', JSON.stringify(metadata));
+
+      if (file) {
+        payload.append('file', file);
+      }
+
+      await createRecord(payload);
+      setSubmitMessage({ type: 'success', text: 'Record submitted successfully.' });
+      setRecordType('Academics');
+      setRecordTitle('');
+      setFile(null);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+      await fetchRecords();
+    } catch (error) {
+      setSubmitMessage({
+        type: 'error',
+        text: error.message || 'Failed to submit record.',
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -51,7 +135,7 @@ export default function UploadRecord() {
       <div className="grid grid-cols-12 gap-8 items-start">
         {/* Upload Form Section */}
         <section className="col-span-12 lg:col-span-8 bg-surface-container-lowest rounded-xl p-8 shadow-sm">
-          <form className="space-y-10" onSubmit={(e) => e.preventDefault()}>
+          <form className="space-y-10" onSubmit={handleSubmit}>
             <div className="grid grid-cols-2 gap-8">
               {/* Record Type Selection */}
               <div className="col-span-2 md:col-span-1">
@@ -80,6 +164,8 @@ export default function UploadRecord() {
                   className="w-full bg-surface-container-low border-0 border-b-2 border-outline-variant focus:ring-0 focus:border-primary px-4 py-3 font-medium placeholder:text-outline-variant"
                   placeholder="e.g., Summer Semester Result"
                   type="text"
+                  value={recordTitle}
+                  onChange={(e) => setRecordTitle(e.target.value)}
                 />
               </div>
 
@@ -614,10 +700,19 @@ export default function UploadRecord() {
               )}
             </div>
             <div className="flex justify-end pt-4">
-              <button className="bg-linear-to-br from-primary to-primary-dim text-on-primary px-10 py-4 rounded-xl font-bold tracking-tight shadow-xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all" type="submit">
-                Submit Record for Verification
+              <button className="bg-linear-to-br from-primary to-primary-dim text-on-primary px-10 py-4 rounded-xl font-bold tracking-tight shadow-xl shadow-primary/30 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-70 disabled:cursor-not-allowed" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Submitting...' : 'Submit Record for Verification'}
               </button>
             </div>
+            {submitMessage.text ? (
+              <p
+                className={`text-sm font-medium ${
+                  submitMessage.type === 'success' ? 'text-green-600' : 'text-red-600'
+                }`}
+              >
+                {submitMessage.text}
+              </p>
+            ) : null}
           </form>
         </section>
 
@@ -672,105 +767,68 @@ export default function UploadRecord() {
             <span className="material-symbols-outlined text-sm">arrow_forward</span>
           </button>
         </div>
-        <div className="bg-surface-container-low rounded-xl overflow-hidden">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="bg-surface-container-highest">
-                <th className="px-8 py-5 text-left text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Record Name</th>
-                <th className="px-8 py-5 text-left text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Category</th>
-                <th className="px-8 py-5 text-left text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Date Uploaded</th>
-                <th className="px-8 py-5 text-left text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Status</th>
-                <th className="px-8 py-5 text-right text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-surface-container">
-              <tr className="bg-surface-container-lowest hover:bg-surface-bright transition-colors group">
-                <td className="px-8 py-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-primary">
-                      <span className="material-symbols-outlined">article</span>
-                    </div>
-                    <div>
-                      <p className="font-bold text-on-surface">Fall Semester Grade Sheet</p>
-                      <p className="text-xs text-on-surface-variant">marksheet_v1.pdf</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-8 py-6">
-                  <span className="text-sm font-medium bg-surface-container px-3 py-1 rounded-full text-secondary">Academics</span>
-                </td>
-                <td className="px-8 py-6 text-sm text-on-surface-variant">Oct 12, 2023</td>
-                <td className="px-8 py-6">
-                  <div className="flex items-center gap-2 text-green-600 font-bold text-sm">
-                    <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                    Verified
-                  </div>
-                </td>
-                <td className="px-8 py-6 text-right">
-                  <button className="p-2 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant">
-                    <span className="material-symbols-outlined">more_vert</span>
-                  </button>
-                </td>
-              </tr>
-              <tr className="bg-surface-container-lowest hover:bg-surface-bright transition-colors group">
-                <td className="px-8 py-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-tertiary-container flex items-center justify-center text-tertiary">
-                      <span className="material-symbols-outlined">trophy</span>
-                    </div>
-                    <div>
-                      <p className="font-bold text-on-surface">AWS Cloud Practitioner</p>
-                      <p className="text-xs text-on-surface-variant">aws_cert_id_2991.pdf</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-8 py-6">
-                  <span className="text-sm font-medium bg-surface-container px-3 py-1 rounded-full text-secondary">Certification</span>
-                </td>
-                <td className="px-8 py-6 text-sm text-on-surface-variant">Nov 04, 2023</td>
-                <td className="px-8 py-6">
-                  <div className="flex items-center gap-2 text-amber-600 font-bold text-sm">
-                    <span className="w-2 h-2 rounded-full bg-amber-500" />
-                    Pending Review
-                  </div>
-                </td>
-                <td className="px-8 py-6 text-right">
-                  <button className="p-2 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant">
-                    <span className="material-symbols-outlined">more_vert</span>
-                  </button>
-                </td>
-              </tr>
-              <tr className="bg-surface-container-lowest hover:bg-surface-bright transition-colors group">
-                <td className="px-8 py-6">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-lg bg-secondary-container flex items-center justify-center text-secondary">
-                      <span className="material-symbols-outlined">terminal</span>
-                    </div>
-                    <div>
-                      <p className="font-bold text-on-surface">LeetCode Progress Report</p>
-                      <p className="text-xs text-on-surface-variant">linked_profile: alexchen_dev</p>
-                    </div>
-                  </div>
-                </td>
-                <td className="px-8 py-6">
-                  <span className="text-sm font-medium bg-surface-container px-3 py-1 rounded-full text-secondary">DSA</span>
-                </td>
-                <td className="px-8 py-6 text-sm text-on-surface-variant">Nov 15, 2023</td>
-                <td className="px-8 py-6">
-                  <div className="flex items-center gap-2 text-green-600 font-bold text-sm">
-                    <span className="w-2 h-2 rounded-full bg-green-500" />
-                    Verified
-                  </div>
-                </td>
-                <td className="px-8 py-6 text-right">
-                  <button className="p-2 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant">
-                    <span className="material-symbols-outlined">more_vert</span>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        {isLoadingRecords ? (
+          <div className="bg-surface-container-low rounded-xl p-10 text-center">
+            <p className="text-on-surface-variant font-medium">Loading records...</p>
+          </div>
+        ) : records.length === 0 ? (
+          <div className="bg-surface-container-low rounded-xl p-10 text-center">
+            <p className="text-on-surface-variant font-medium">No records found.</p>
+          </div>
+        ) : (
+          <div className="bg-surface-container-low rounded-xl overflow-hidden">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr className="bg-surface-container-highest">
+                  <th className="px-8 py-5 text-left text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Record Name</th>
+                  <th className="px-8 py-5 text-left text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Category</th>
+                  <th className="px-8 py-5 text-left text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Date Uploaded</th>
+                  <th className="px-8 py-5 text-left text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Status</th>
+                  <th className="px-8 py-5 text-right text-xs font-extrabold uppercase tracking-widest text-on-surface-variant">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-surface-container">
+                {records.map((record) => (
+                  <tr
+                    key={record.id}
+                    className="bg-surface-container-lowest hover:bg-surface-bright transition-colors group"
+                  >
+                    <td className="px-8 py-6">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center text-primary">
+                          <span className="material-symbols-outlined">article</span>
+                        </div>
+                        <div>
+                          <p className="font-bold text-on-surface">{record.title}</p>
+                          <p className="text-xs text-on-surface-variant">Record ID: {record.id}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-8 py-6">
+                      <span className="text-sm font-medium bg-surface-container px-3 py-1 rounded-full text-secondary">
+                        {record.type}
+                      </span>
+                    </td>
+                    <td className="px-8 py-6 text-sm text-on-surface-variant">
+                      {new Date(record.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="px-8 py-6">
+                      <div className="flex items-center gap-2 text-on-surface font-bold text-sm">
+                        <span className="w-2 h-2 rounded-full bg-primary" />
+                        {record.status}
+                      </div>
+                    </td>
+                    <td className="px-8 py-6 text-right">
+                      <button className="p-2 rounded-lg hover:bg-surface-container transition-colors text-on-surface-variant">
+                        <span className="material-symbols-outlined">more_vert</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
     </div>
   );
